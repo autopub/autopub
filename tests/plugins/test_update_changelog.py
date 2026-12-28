@@ -1,6 +1,7 @@
 import textwrap
 from pathlib import Path
 
+import pytest
 import time_machine
 
 from autopub.plugins.update_changelog import UpdateChangelogPlugin
@@ -36,11 +37,12 @@ def test_creates_file(example_project_pdm: Path):
         """
     ).strip()
 
-    assert changelog.read_text().strip() == expected_changelog
+    assert changelog.read_text() == expected_changelog + "\n"
 
 
+@pytest.mark.parametrize("ending", ["", "\n", "\n\n"])
 @time_machine.travel("2021-08-02")
-def test_updates_file(example_project_pdm: Path):
+def test_updates_file(example_project_pdm: Path, ending: str):
     changelog = example_project_pdm / "CHANGELOG.md"
     assert not changelog.exists()
 
@@ -56,7 +58,7 @@ def test_updates_file(example_project_pdm: Path):
         """
     ).strip()
 
-    changelog.write_text(initial_changelog)
+    changelog.write_text(initial_changelog + ending)
 
     info = ReleaseInfo(
         release_type="minor",
@@ -87,7 +89,7 @@ def test_updates_file(example_project_pdm: Path):
         """
     ).strip()
 
-    assert changelog.read_text().strip() == expected_changelog
+    assert changelog.read_text() == expected_changelog + "\n"
 
 
 @time_machine.travel("2021-08-02")
@@ -141,4 +143,18 @@ def test_adds_additional_lines(example_project_pdm: Path):
         """
     ).strip()
 
-    assert changelog.read_text().strip() == expected_changelog
+    assert changelog.read_text() == expected_changelog + "\n"
+
+
+@pytest.mark.parametrize("ending", ["", "\n", "\n\n"])
+def test_terminates_the_last_entry_once(example_project_pdm: Path, ending: str):
+    info = ReleaseInfo(
+        release_type="minor",
+        release_notes="Notes",
+        version="0.1.0",
+        previous_version="0.0.9",
+        additional_release_notes=["- Extra" + ending],
+    )
+    UpdateChangelogPlugin().post_prepare(info)
+    changelog = example_project_pdm / "CHANGELOG.md"
+    assert changelog.read_text().endswith("Notes\n\n- Extra\n")

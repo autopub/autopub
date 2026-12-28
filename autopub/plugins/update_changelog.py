@@ -54,11 +54,11 @@ class UpdateChangelogPlugin(AutopubPlugin):
             new_version_header = f"{new_version} - {current_date}"
             f.write(f"{new_version_header}\n")
             f.write(f"{VERSION_HEADER * len(new_version_header)}\n\n")
-            f.write(release_info.release_notes)
+            f.write(release_info.release_notes.rstrip("\r\n"))
 
             if release_info.additional_release_notes:
                 for line in release_info.additional_release_notes:
-                    f.write(f"\n\n{line}")
+                    f.write("\n\n" + line.rstrip("\r\n"))
 
             # Write old changelog data (skip if empty or only whitespace)
             old_content = "\n".join(old_changelog_data).strip()
@@ -67,5 +67,6 @@ class UpdateChangelogPlugin(AutopubPlugin):
                 # Strip leading empty lines from old changelog data to avoid extra blank lines
                 while old_changelog_data and old_changelog_data[0].strip() == "":
                     old_changelog_data = old_changelog_data[1:]
-                # Preserve the original formatting including any trailing newlines
-                f.write("\n".join(old_changelog_data))
+                f.write("\n".join(old_changelog_data).rstrip("\n"))
+
+            f.write("\n")
